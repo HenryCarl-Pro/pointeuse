@@ -1,0 +1,625 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<meta name="theme-color" content="#0f172a">
+<title>Pointeuse</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='20' fill='%232563eb'/><circle cx='50' cy='50' r='30' fill='none' stroke='white' stroke-width='8'/><path d='M50 30v22l14 8' fill='none' stroke='white' stroke-width='8' stroke-linecap='round'/></svg>">
+<style>
+:root{--bg:#f1f5f9;--card:#fff;--ink:#0f172a;--ink2:#475569;--ink3:#94a3b8;--line:#e2e8f0;--blue:#2563eb;--blue2:#1d4ed8;--green:#059669;--green-bg:#ecfdf5;--red:#dc2626;--red-bg:#fef2f2;--amber:#d97706;--amber-bg:#fffbeb;--navy:#0f172a;--r:14px}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Inter,sans-serif;background:var(--bg);color:var(--ink);-webkit-font-smoothing:antialiased;-webkit-tap-highlight-color:transparent}
+button{font:inherit;cursor:pointer;border:0;background:none;color:inherit}
+input,select{font:inherit;color:inherit}
+.hidden{display:none!important}
+.tabular{font-variant-numeric:tabular-nums}
+
+/* ============ BORNE ============ */
+#borne{min-height:100%;display:flex;flex-direction:column;align-items:center;padding:16px 16px 60px}
+.b-card{width:100%;max-width:440px;background:var(--card);border-radius:20px;box-shadow:0 10px 40px rgba(15,23,42,.10);overflow:hidden;margin-top:8px}
+.b-head{background:var(--navy);color:#fff;padding:20px 24px;display:flex;align-items:center;gap:14px}
+.b-head .logo{width:42px;height:42px;border-radius:12px;background:var(--blue);display:grid;place-items:center;flex-shrink:0}
+.b-head h1{font-size:18px;font-weight:700;letter-spacing:-.01em}
+.b-head p{font-size:12px;color:#94a3b8;margin-top:2px}
+.b-clock{margin-left:auto;text-align:right}
+.b-clock b{display:block;font-size:20px;font-weight:700}
+.b-clock span{font-size:11px;color:#94a3b8;text-transform:capitalize}
+.b-body{padding:20px}
+.b-sub{text-align:center;color:var(--ink2);font-size:14px;margin-bottom:14px}
+.search{display:flex;align-items:center;gap:8px;background:var(--bg);border-radius:10px;padding:10px 12px;margin-bottom:12px}
+.search input{flex:1;border:0;background:none;outline:none;font-size:15px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;max-height:52vh;overflow:auto;padding:2px}
+.person{display:flex;align-items:center;gap:10px;padding:12px;border:1.5px solid var(--line);border-radius:12px;text-align:left;background:#fff;transition:border-color .15s,background .15s}
+.person:active{border-color:var(--blue);background:#eff6ff}
+.person span{font-weight:600;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.av{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;color:#fff;font-weight:700;font-size:14px;flex-shrink:0}
+.av.lg{width:56px;height:56px;font-size:22px;margin:0 auto}
+.back{display:inline-flex;align-items:center;gap:6px;color:var(--ink3);font-size:14px;margin-bottom:12px}
+.who{text-align:center;margin-bottom:16px}
+.who b{display:block;font-size:18px;margin-top:8px}
+.who span{font-size:14px;color:var(--ink2)}
+.dots{display:flex;justify-content:center;gap:10px;margin:14px 0 18px;min-height:12px}
+.dots i{width:12px;height:12px;border-radius:50%;background:var(--line);transition:background .1s}
+.dots i.on{background:var(--blue)}
+.pad{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.pad button{height:58px;border-radius:12px;background:var(--bg);font-size:22px;font-weight:600;color:var(--ink);transition:background .1s}
+.pad button:active{background:#e2e8f0}
+.pad .ok{background:var(--blue);color:#fff}
+.pad .ok:disabled{background:var(--bg);color:#cbd5e1}
+.pad .del{color:var(--ink2);font-size:18px}
+.actions{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.actions button{padding:26px 10px;border-radius:14px;color:#fff;font-weight:700;font-size:16px;letter-spacing:.02em;display:flex;flex-direction:column;align-items:center;gap:8px;transition:transform .1s}
+.actions button:active{transform:scale(.97)}
+.a-in{background:var(--green)}
+.a-out{background:#334155}
+.cancel{display:block;width:100%;margin-top:14px;color:var(--ink3);font-size:14px;padding:8px}
+.ok-badge{display:inline-flex;align-items:center;gap:6px;color:var(--green);font-size:13px;font-weight:600;background:var(--green-bg);padding:6px 12px;border-radius:99px}
+.toast{width:100%;max-width:440px;border-radius:14px;padding:14px 16px;display:flex;gap:12px;align-items:flex-start;margin-bottom:12px;box-shadow:0 6px 24px rgba(15,23,42,.10);animation:pop .25s ease}
+.toast.succes{background:var(--green-bg);color:#065f46;border:1px solid #a7f3d0}
+.toast.erreur{background:var(--red-bg);color:#991b1b;border:1px solid #fecaca}
+.toast.retard{background:var(--amber-bg);color:#92400e;border:1px solid #fde68a}
+.toast b{display:block;font-size:15px}
+.toast span{font-size:13px;opacity:.85}
+@keyframes pop{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}
+.b-foot{margin-top:16px;font-size:12px;color:var(--ink3);text-align:center;max-width:440px}
+.admin-link{position:fixed;bottom:14px;right:14px;font-size:12px;color:var(--ink3);background:rgba(255,255,255,.8);border:1px solid var(--line);border-radius:99px;padding:7px 12px;display:inline-flex;align-items:center;gap:6px;backdrop-filter:blur(6px)}
+.spinner{width:22px;height:22px;border:3px solid var(--line);border-top-color:var(--blue);border-radius:50%;animation:spin .8s linear infinite;margin:20px auto}
+@keyframes spin{to{transform:rotate(360deg)}}
+.offline{background:var(--red-bg);color:#991b1b;border:1px solid #fecaca;border-radius:12px;padding:14px;font-size:14px;text-align:center}
+
+/* ============ MODALE ============ */
+.overlay{position:fixed;inset:0;background:rgba(15,23,42,.6);display:flex;align-items:center;justify-content:center;padding:16px;z-index:50}
+.modal{background:#fff;border-radius:18px;padding:22px;width:100%;max-width:340px;box-shadow:0 20px 60px rgba(0,0,0,.3)}
+.modal h3{font-size:16px;display:flex;align-items:center;gap:8px;margin-bottom:6px}
+.modal p{font-size:13px;color:var(--ink2);margin-bottom:12px}
+.modal .err{color:var(--red);font-size:13px;text-align:center;margin-bottom:10px;min-height:16px}
+.mclose{position:absolute}
+
+/* ============ ADMIN ============ */
+#admin{min-height:100%;display:flex}
+.side{width:232px;flex-shrink:0;background:var(--navy);color:#cbd5e1;display:flex;flex-direction:column;position:sticky;top:0;height:100vh}
+.side .brand{display:flex;align-items:center;gap:12px;padding:0 18px;height:64px;border-bottom:1px solid #1e293b}
+.side .brand .logo{width:36px;height:36px;border-radius:10px;background:var(--blue);display:grid;place-items:center}
+.side .brand b{color:#fff;font-size:15px;display:block}
+.side .brand span{font-size:11px;color:#64748b}
+.side nav{padding:12px;display:flex;flex-direction:column;gap:4px}
+.side nav button{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:10px;font-size:14px;color:#cbd5e1;text-align:left;width:100%}
+.side nav button:hover{background:#1e293b}
+.side nav button.on{background:var(--blue);color:#fff}
+.side .sep{border-top:1px solid #1e293b;margin:8px 0}
+.side .foot{margin-top:auto;padding:14px 18px;font-size:11px;color:#64748b;border-top:1px solid #1e293b;line-height:1.6}
+.main{flex:1;min-width:0;padding:24px}
+.topbar{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;margin-bottom:20px;flex-wrap:wrap}
+.topbar h2{font-size:20px;font-weight:700;letter-spacing:-.01em}
+.topbar p{font-size:13px;color:var(--ink2);text-transform:capitalize;margin-top:2px}
+.datepick{display:flex;align-items:center;gap:8px;background:#fff;border:1px solid var(--line);border-radius:10px;padding:8px 12px;font-size:14px;box-shadow:0 1px 2px rgba(0,0,0,.04)}
+.datepick input{border:0;outline:none;background:none}
+.kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:20px}
+.kpi{background:#fff;border:1px solid var(--line);border-radius:var(--r);padding:18px;box-shadow:0 1px 2px rgba(0,0,0,.04)}
+.kpi .ic{width:40px;height:40px;border-radius:10px;display:grid;place-items:center;margin-bottom:12px}
+.kpi .ic.g{background:var(--green-bg);color:var(--green)}.kpi .ic.a{background:var(--amber-bg);color:var(--amber)}.kpi .ic.b{background:#eff6ff;color:var(--blue)}.kpi .ic.s{background:#f1f5f9;color:var(--ink2)}
+.kpi b{font-size:30px;font-weight:700;display:block;line-height:1}
+.kpi span{font-size:13px;color:var(--ink2);display:block;margin-top:6px}
+.kpi small{font-size:11px;color:var(--ink3)}
+.layout{display:grid;grid-template-columns:1fr 320px;gap:20px;align-items:start}
+.panel{background:#fff;border:1px solid var(--line);border-radius:var(--r);box-shadow:0 1px 2px rgba(0,0,0,.04);overflow:hidden}
+.panel .ph{padding:16px 20px;border-bottom:1px solid #f1f5f9;display:flex;align-items:center;justify-content:space-between;gap:12px}
+.panel .ph h3{font-size:15px;font-weight:700}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th{text-align:left;font-weight:500;color:var(--ink2);padding:10px 12px;border-bottom:1px solid #f1f5f9;white-space:nowrap}
+th:first-child,td:first-child{padding-left:20px}
+td{padding:11px 12px;border-bottom:1px solid #f8fafc;vertical-align:middle}
+tr.row:hover td{background:#f8fafc;cursor:pointer}
+tr.sel td{background:#eff6ff}
+.who-cell{display:flex;align-items:center;gap:10px}
+.who-cell b{display:block;font-weight:600}
+.who-cell small{color:var(--ink3);font-size:11px}
+.badge{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:99px;font-size:12px;font-weight:600;white-space:nowrap}
+.badge i{width:6px;height:6px;border-radius:50%}
+.badge.present{background:var(--green-bg);color:#047857}.badge.present i{background:var(--green)}
+.badge.retard{background:var(--amber-bg);color:#b45309}.badge.retard i{background:var(--amber)}
+.badge.sorti{background:var(--red-bg);color:#b91c1c}.badge.sorti i{background:var(--red)}
+.badge.absent{background:#f1f5f9;color:var(--ink2)}.badge.absent i{background:var(--ink3)}
+.late{color:var(--amber);font-weight:600}
+.empty{padding:40px 20px;text-align:center;color:var(--ink3);font-size:14px}
+.detail{padding:20px}
+.detail .dh{display:flex;align-items:center;gap:12px;margin-bottom:16px}
+.detail .dh b{display:block;font-size:16px}
+.detail .dh small{color:var(--ink3);font-size:12px}
+.minis{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:16px}
+.mini{background:var(--bg);border-radius:10px;padding:10px 12px}
+.mini small{display:block;font-size:11px;color:var(--ink3)}
+.mini b{font-size:14px}
+.mini b.warn{color:var(--amber)}
+.hist{font-size:14px}
+.hist div{display:flex;align-items:center;gap:10px;padding:6px 0}
+.hist i{width:8px;height:8px;border-radius:50%}
+.hist i.in{background:var(--green)}.hist i.out{background:var(--red)}
+.hist span{color:var(--ink2);width:48px}
+.hist button{margin-left:auto;color:var(--ink3);font-size:12px}
+.hist button:hover{color:var(--red)}
+.chart{display:flex;align-items:flex-end;gap:8px;height:120px;padding:0 4px}
+.chart .bar{flex:1;display:flex;flex-direction:column;align-items:center;gap:6px;height:100%;justify-content:flex-end}
+.chart .bar i{width:100%;max-width:34px;background:#bfdbfe;border-radius:6px 6px 0 0;min-height:3px;transition:height .3s}
+.chart .bar.today i{background:var(--blue)}
+.chart .bar span{font-size:11px;color:var(--ink3)}
+.chart .bar b{font-size:11px;color:var(--ink2)}
+.stack{display:grid;gap:20px;max-width:960px}
+.form-row{display:flex;gap:12px;flex-wrap:wrap;align-items:flex-end}
+.field{display:flex;flex-direction:column;gap:4px;flex:1;min-width:120px}
+.field label{font-size:12px;color:var(--ink2)}
+.field input,.field select{border:1px solid var(--line);border-radius:10px;padding:9px 12px;outline:none;background:#fff;width:100%}
+.field input:focus{border-color:var(--blue)}
+.field .hint{font-size:11px;color:var(--amber)}
+.btn{display:inline-flex;align-items:center;gap:6px;padding:10px 16px;border-radius:10px;font-weight:600;font-size:14px;background:var(--blue);color:#fff;white-space:nowrap}
+.btn:hover{background:var(--blue2)}
+.btn.ghost{background:#fff;color:var(--ink2);border:1px solid var(--line)}
+.btn.danger{background:#fff;color:var(--red);border:1px solid #fecaca}
+.btn.danger:hover{background:var(--red-bg)}
+.btn:disabled{opacity:.5;cursor:default}
+.cell-input{border:1px solid transparent;border-radius:8px;padding:6px 8px;outline:none;background:transparent;width:100%;min-width:80px}
+.cell-input:hover{border-color:var(--line)}.cell-input:focus{border-color:var(--blue);background:#fff}
+.cell-input.pin{width:96px;border-color:var(--line)}
+.tog{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:99px;font-size:12px;font-weight:600}
+.tog.on{background:var(--green-bg);color:#047857}.tog.off{background:#f1f5f9;color:var(--ink2)}
+.icon-btn{color:var(--ink3);padding:6px;border-radius:8px}
+.icon-btn:hover{color:var(--red);background:var(--red-bg)}
+.note{font-size:12px;color:var(--ink3);padding:0 20px 16px}
+.saving{position:fixed;top:14px;right:14px;background:var(--navy);color:#fff;font-size:12px;padding:8px 14px;border-radius:99px;z-index:60;animation:pop .2s}
+.mobile-nav{display:none}
+@media (max-width:900px){
+  .side{display:none}
+  .main{padding:16px 16px 84px}
+  .kpis{grid-template-columns:1fr 1fr}
+  .layout{grid-template-columns:1fr}
+  .mobile-nav{display:flex;position:fixed;bottom:0;left:0;right:0;background:#fff;border-top:1px solid var(--line);z-index:40}
+  .mobile-nav button{flex:1;padding:10px 4px 12px;font-size:11px;display:flex;flex-direction:column;align-items:center;gap:4px;color:var(--ink2)}
+  .mobile-nav button.on{color:var(--blue)}
+  th.hm,td.hm{display:none}
+  .topbar h2{font-size:18px}
+}
+</style>
+</head>
+<body>
+
+<!-- ======================= BORNE ======================= -->
+<div id="borne">
+  <div id="toast-zone" style="width:100%;max-width:440px;margin-top:8px"></div>
+  <div class="b-card">
+    <div class="b-head">
+      <div class="logo"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/></svg></div>
+      <div><h1>Pointeuse</h1><p id="b-poste">Dépôt</p></div>
+      <div class="b-clock"><b id="clock" class="tabular">--:--</b><span id="clock-date"></span></div>
+    </div>
+    <div class="b-body" id="b-body"></div>
+  </div>
+  <p class="b-foot">L'heure et la date sont enregistrées automatiquement par le serveur au moment de la validation.</p>
+  <button class="admin-link" onclick="openAdminLock()"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 018 0v4"/></svg> Administration</button>
+</div>
+
+<!-- ======================= ADMIN ======================= -->
+<div id="admin" class="hidden">
+  <aside class="side">
+    <div class="brand"><div class="logo"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/></svg></div><div><b>Pointeuse</b><span>Administration</span></div></div>
+    <nav>
+      <button id="nav-dash" class="on" onclick="setVue('dash')"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="8" height="8" rx="2"/><rect x="13" y="3" width="8" height="8" rx="2"/><rect x="3" y="13" width="8" height="8" rx="2"/><rect x="13" y="13" width="8" height="8" rx="2"/></svg> Tableau de bord</button>
+      <button id="nav-equipe" onclick="setVue('equipe')"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="9" cy="8" r="4"/><path d="M2 21c0-4 3-7 7-7s7 3 7 7"/><circle cx="17" cy="9" r="3"/><path d="M22 20c0-3-2-5-5-5"/></svg> Équipe & réglages</button>
+      <button id="nav-export" onclick="setVue('export')"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v12m0 0l-4-4m4 4l4-4"/><path d="M4 17v3h16v-3"/></svg> Export</button>
+      <div class="sep"></div>
+      <button onclick="lockAdmin()"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 018 0v4"/></svg> Verrouiller (borne)</button>
+    </nav>
+    <div class="foot" id="side-foot"></div>
+  </aside>
+  <main class="main" id="main"></main>
+  <div class="mobile-nav">
+    <button id="mnav-dash" class="on" onclick="setVue('dash')"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="8" height="8" rx="2"/><rect x="13" y="3" width="8" height="8" rx="2"/><rect x="3" y="13" width="8" height="8" rx="2"/><rect x="13" y="13" width="8" height="8" rx="2"/></svg>Tableau</button>
+    <button id="mnav-equipe" onclick="setVue('equipe')"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="9" cy="8" r="4"/><path d="M2 21c0-4 3-7 7-7s7 3 7 7"/></svg>Équipe</button>
+    <button id="mnav-export" onclick="setVue('export')"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v12m0 0l-4-4m4 4l4-4"/><path d="M4 17v3h16v-3"/></svg>Export</button>
+    <button onclick="lockAdmin()"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 018 0v4"/></svg>Verrouiller</button>
+  </div>
+</div>
+
+<div id="modal-zone"></div>
+
+<script>
+/* ================================================================
+   CONFIGURATION — les deux valeurs de ton projet Supabase
+   ================================================================ */
+const SUPABASE_URL = "https://wczszkgpnjxtrmretppy.supabase.co";
+const SUPABASE_KEY = "sb_publishable_PyYgI0MFwtP6ccuC5iHfig_OzPhNhZ9";
+const POSTE = new URLSearchParams(location.search).get("poste") || "Dépôt";
+
+/* ---------- Appel au registre ---------- */
+async function rpc(fn, args = {}) {
+  const r = await fetch(`${SUPABASE_URL}/rest/v1/rpc/${fn}`, {
+    method: "POST",
+    headers: { apikey: SUPABASE_KEY, Authorization: `Bearer ${SUPABASE_KEY}`, "Content-Type": "application/json" },
+    body: JSON.stringify(args),
+  });
+  if (!r.ok) throw new Error(`HTTP ${r.status}`);
+  return r.json();
+}
+
+/* ---------- Helpers ---------- */
+const $ = (s) => document.querySelector(s);
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const COLORS = ["#3b82f6", "#10b981", "#f59e0b", "#8b5cf6", "#f43f5e", "#06b6d4", "#6366f1", "#84cc16"];
+const avColor = (nom) => COLORS[(nom.charCodeAt(0) + (nom.charCodeAt(1) || 0)) % COLORS.length];
+const av = (nom, lg) => `<div class="av${lg ? " lg" : ""}" style="background:${avColor(nom)}">${esc(nom.slice(0, 1).toUpperCase())}</div>`;
+const pad2 = (n) => String(n).padStart(2, "0");
+const parisParts = (iso) => {
+  const d = new Date(iso);
+  const f = new Intl.DateTimeFormat("fr-FR", { timeZone: "Europe/Paris", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hour12: false }).formatToParts(d);
+  const g = (t) => f.find((p) => p.type === t).value;
+  return { date: `${g("year")}-${g("month")}-${g("day")}`, hm: `${g("hour")}:${g("minute")}`, mins: +g("hour") * 60 + +g("minute") };
+};
+const todayParis = () => parisParts(new Date().toISOString()).date;
+const hmToMin = (s) => { if (!s) return null; const [h, m] = s.split(":").map(Number); return h * 60 + m; };
+const fmtDur = (m) => (m == null ? "—" : `${Math.floor(m / 60)}h${pad2(m % 60)}`);
+const fmtDateLong = (ymd) => new Date(ymd + "T12:00:00").toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long", year: "numeric" });
+const JOURS = ["Dim", "Lun", "Mar", "Mer", "Jeu", "Ven", "Sam"];
+const ICON = {
+  in: '<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h4a2 2 0 012 2v14a2 2 0 01-2 2h-4"/><path d="M10 17l5-5-5-5"/><path d="M15 12H3"/></svg>',
+  out: '<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 01-2-2V5a2 2 0 012-2h4"/><path d="M16 17l5-5-5-5"/><path d="M21 12H9"/></svg>',
+  check: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg>',
+  alert: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 8v4m0 4h.01"/></svg>',
+};
+
+/* ================================================================
+   HORLOGE
+   ================================================================ */
+function tickClock() {
+  const now = new Date();
+  $("#clock").textContent = now.toLocaleTimeString("fr-FR", { timeZone: "Europe/Paris", hour: "2-digit", minute: "2-digit" });
+  $("#clock-date").textContent = now.toLocaleDateString("fr-FR", { timeZone: "Europe/Paris", weekday: "short", day: "numeric", month: "short" });
+}
+tickClock(); setInterval(tickClock, 10000);
+$("#b-poste").textContent = POSTE;
+
+/* ================================================================
+   BORNE
+   ================================================================ */
+let noms = [];
+let B = { etape: "liste", sel: null, pin: "", q: "", busy: false };
+let idleTimer;
+
+function resetIdle() { clearTimeout(idleTimer); if (B.etape !== "liste") idleTimer = setTimeout(() => { B = { etape: "liste", sel: null, pin: "", q: "", busy: false }; renderBorne(); }, 45000); }
+
+async function chargerNoms() {
+  $("#b-body").innerHTML = '<div class="spinner"></div>';
+  try { noms = await rpc("liste_noms"); renderBorne(); }
+  catch (e) { $("#b-body").innerHTML = `<div class="offline">Impossible de joindre le serveur.<br><small>Vérifie la connexion internet, puis</small><br><button class="btn" style="margin-top:10px" onclick="chargerNoms()">Réessayer</button></div>`; }
+}
+
+function toast(type, titre, sous, ms = 3500) {
+  const z = $("#toast-zone");
+  z.innerHTML = `<div class="toast ${type}">${type === "erreur" ? ICON.alert : ICON.check}<div><b>${esc(titre)}</b><span>${esc(sous)}</span></div></div>`;
+  clearTimeout(z._t); z._t = setTimeout(() => (z.innerHTML = ""), ms);
+}
+
+function renderBorne() {
+  resetIdle();
+  const b = $("#b-body");
+  if (B.etape === "liste") {
+    const liste = noms.filter((n) => n.nom.toLowerCase().includes(B.q.toLowerCase()));
+    b.innerHTML = `
+      <p class="b-sub">Sélectionne ton nom</p>
+      <div class="search"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#94a3b8" stroke-width="2.2"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><input id="q" placeholder="Rechercher…" value="${esc(B.q)}" autocomplete="off"></div>
+      <div class="grid">${liste.map((n) => `<button class="person" data-id="${esc(n.id)}">${av(n.nom)}<span>${esc(n.nom)}</span></button>`).join("") || '<div class="empty" style="grid-column:1/-1">Aucun nom ne correspond.</div>'}</div>`;
+    const q = $("#q");
+    q.oninput = (e) => { B.q = e.target.value; const pos = q.selectionStart; renderBorne(); const nq = $("#q"); nq.focus(); nq.setSelectionRange(pos, pos); };
+    b.querySelectorAll(".person").forEach((el) => (el.onclick = () => { B.sel = noms.find((n) => n.id === el.dataset.id); B.pin = ""; B.etape = "pin"; renderBorne(); }));
+  } else if (B.etape === "pin") {
+    b.innerHTML = `
+      <button class="back" id="back">‹ Retour</button>
+      <div class="who">${av(B.sel.nom, true)}<b>${esc(B.sel.nom)}</b><span>Saisis ton code personnel</span></div>
+      <div class="dots" id="dots"></div>
+      <div class="pad" id="pad"></div>`;
+    $("#back").onclick = () => { B.etape = "liste"; B.sel = null; renderBorne(); };
+    renderPad("#pad", "#dots", () => B.pin, (v) => { B.pin = v; }, validerPin);
+  } else if (B.etape === "action") {
+    b.innerHTML = `
+      <div class="who">${av(B.sel.nom, true)}<b>Bonjour ${esc(B.sel.nom)}</b><span>Que fais-tu ? (ton code sera vérifié à la validation)</span></div>
+      <div class="actions">
+        <button class="a-in" id="a-in">${ICON.in}ARRIVÉE</button>
+        <button class="a-out" id="a-out">${ICON.out}DÉPART</button>
+      </div>
+      <button class="cancel" id="cancel">Annuler</button>`;
+    $("#a-in").onclick = () => pointer("Entrée");
+    $("#a-out").onclick = () => pointer("Sortie");
+    $("#cancel").onclick = () => { B = { etape: "liste", sel: null, pin: "", q: "", busy: false }; renderBorne(); };
+  } else if (B.etape === "busy") {
+    b.innerHTML = `<div class="who">${av(B.sel.nom, true)}<b>${esc(B.sel.nom)}</b><span>Enregistrement…</span></div><div class="spinner"></div>`;
+  }
+}
+
+function renderPad(padSel, dotsSel, get, set, onOk, min = 4, max = 8) {
+  const draw = () => {
+    const v = get();
+    $(dotsSel).innerHTML = Array.from({ length: Math.max(min, v.length) }, (_, i) => `<i class="${i < v.length ? "on" : ""}"></i>`).join("");
+    $(padSel).innerHTML = [1, 2, 3, 4, 5, 6, 7, 8, 9].map((d) => `<button data-d="${d}">${d}</button>`).join("") +
+      `<button class="del" data-del>⌫</button><button data-d="0">0</button><button class="ok" data-ok ${v.length < min ? "disabled" : ""}>${ICON.check}</button>`;
+    $(padSel).querySelectorAll("[data-d]").forEach((el) => (el.onclick = () => { if (get().length < max) { set(get() + el.dataset.d); draw(); } }));
+    $(padSel).querySelector("[data-del]").onclick = () => { set(get().slice(0, -1)); draw(); };
+    $(padSel).querySelector("[data-ok]").onclick = () => onOk();
+  };
+  draw();
+}
+
+function validerPin() {
+  // Le code n'est jamais vérifié ici : il part au serveur avec le pointage.
+  $("#toast-zone").innerHTML = "";
+  B.etape = "action"; renderBorne();
+}
+
+async function pointer(action) {
+  if (B.busy) return;
+  B.busy = true; const sel = B.sel, pin = B.pin; B.etape = "busy"; renderBorne();
+  try {
+    const r = await rpc("pointer", { p_emp_id: sel.id, p_pin: pin, p_action: action, p_poste: POSTE });
+    if (r.ok) {
+      if (action === "Entrée") {
+        if (r.en_retard) toast("retard", `Arrivée enregistrée à ${r.heure} — ${r.nom}`, `En retard de ${r.retard_min} min (prévu ${r.heure_prevue})`, 5000);
+        else toast("succes", `Arrivée enregistrée à ${r.heure} — ${r.nom}`, r.retard_min == null ? "Bonne journée 👋" : "À l'heure ✓");
+      } else toast("succes", `Départ enregistré à ${r.heure} — ${r.nom}`, "Bonne fin de journée 👋");
+      B = { etape: "liste", sel: null, pin: "", q: "", busy: false };
+    } else if (r.erreur === "NOM_OU_CODE_INCORRECT") {
+      toast("erreur", "Code incorrect", "Vérifie ton code personnel et réessaie.");
+      B = { etape: "pin", sel, pin: "", q: "", busy: false };
+    } else if (r.erreur === "DEJA_POINTE") {
+      toast("erreur", `${action === "Entrée" ? "Arrivée" : "Départ"} déjà enregistré${action === "Entrée" ? "e" : ""} à ${r.heure}`, "Pas besoin de pointer deux fois.", 4500);
+      B = { etape: "liste", sel: null, pin: "", q: "", busy: false };
+    } else {
+      toast("erreur", "Pointage refusé", r.erreur || "Erreur inconnue");
+      B = { etape: "liste", sel: null, pin: "", q: "", busy: false };
+    }
+  } catch (e) {
+    toast("erreur", "Serveur injoignable", "Vérifie la connexion internet et réessaie.", 5000);
+    B = { etape: "action", sel, pin, q: "", busy: false };
+  }
+  renderBorne();
+}
+
+/* ================================================================
+   VERROU ADMIN
+   ================================================================ */
+let ADMIN_PIN = sessionStorage.getItem("adminPin") || null;
+
+function openAdminLock() {
+  let code = "";
+  $("#modal-zone").innerHTML = `
+    <div class="overlay" id="ov"><div class="modal">
+      <h3><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 018 0v4"/></svg> Administration</h3>
+      <p>Saisis le code administrateur.</p>
+      <div class="dots" id="mdots"></div><div class="err" id="merr"></div><div class="pad" id="mpad"></div>
+      <button class="cancel" id="mcancel">Annuler</button>
+    </div></div>`;
+  const close = () => ($("#modal-zone").innerHTML = "");
+  $("#ov").onclick = (e) => { if (e.target.id === "ov") close(); };
+  $("#mcancel").onclick = close;
+  renderPad("#mpad", "#mdots", () => code, (v) => (code = v), async () => {
+    $("#merr").textContent = "Vérification…";
+    try {
+      const r = await rpc("admin_data", { p_admin_pin: code });
+      if (r.ok) { ADMIN_PIN = code; sessionStorage.setItem("adminPin", code); close(); enterAdmin(r); }
+      else { $("#merr").textContent = "Code incorrect."; code = ""; renderPad("#mpad", "#mdots", () => code, (v) => (code = v), arguments.callee); }
+    } catch { $("#merr").textContent = "Serveur injoignable."; }
+  });
+}
+function lockAdmin() { ADMIN_PIN = null; sessionStorage.removeItem("adminPin"); $("#admin").classList.add("hidden"); $("#borne").classList.remove("hidden"); chargerNoms(); }
+
+/* ================================================================
+   ADMIN
+   ================================================================ */
+let D = null;           // données du registre
+let vue = "dash";
+let jour = todayParis();
+let selEmp = null;
+let refreshTimer;
+
+function enterAdmin(data) {
+  D = data; $("#borne").classList.add("hidden"); $("#admin").classList.remove("hidden");
+  setVue("dash");
+  clearInterval(refreshTimer); refreshTimer = setInterval(() => { if (ADMIN_PIN && vue === "dash") reload(true); }, 30000);
+}
+async function reload(silent) {
+  try { const r = await rpc("admin_data", { p_admin_pin: ADMIN_PIN, p_jour: jour }); if (r.ok) { D = r; render(); } else if (!silent) alert("Session admin expirée."); }
+  catch { if (!silent) flash("Serveur injoignable"); }
+}
+function flash(msg) { const s = document.createElement("div"); s.className = "saving"; s.textContent = msg; document.body.appendChild(s); setTimeout(() => s.remove(), 1400); }
+async function call(fn, args) {
+  try { const r = await rpc(fn, { p_admin_pin: ADMIN_PIN, ...args }); if (!r.ok) { flash("Refusé : " + (r.erreur || "")); return false; } flash("Enregistré ✓"); return true; }
+  catch { flash("Serveur injoignable"); return false; }
+}
+function setVue(v) {
+  vue = v;
+  ["dash", "equipe", "export"].forEach((k) => { $("#nav-" + k).classList.toggle("on", k === v); $("#mnav-" + k).classList.toggle("on", k === v); });
+  render();
+}
+
+/* ---- calcul d'une journée pour un salarié ---- */
+function calc(emp, pts, ymd) {
+  const list = pts.filter((p) => p.emp_id === emp.id && parisParts(p.ts).date === ymd).sort((a, b) => new Date(a.ts) - new Date(b.ts));
+  const firstIn = list.find((p) => p.action === "Entrée");
+  const lastOut = [...list].reverse().find((p) => p.action === "Sortie");
+  const last = list[list.length - 1];
+  const prevue = emp.heure_arrivee || D.config.heure_arrivee;
+  let statut = "absent"; if (list.length) statut = last.action === "Sortie" ? "sorti" : "present";
+  let retard = null, enRetard = false;
+  if (firstIn) { const diff = parisParts(firstIn.ts).mins - hmToMin(prevue); retard = Math.max(0, diff); enRetard = diff > D.config.tolerance; }
+  let heures = null;
+  if (firstIn) {
+    const fin = lastOut ? parisParts(lastOut.ts).mins : ymd === todayParis() ? parisParts(new Date().toISOString()).mins : null;
+    if (fin != null) heures = Math.max(0, fin - parisParts(firstIn.ts).mins);
+  }
+  return { list, arrivee: firstIn ? parisParts(firstIn.ts).hm : "—", sortie: lastOut ? parisParts(lastOut.ts).hm : "—", statut, retard, enRetard, heures, prevue };
+}
+
+function render() {
+  const actifs = D.employes.filter((e) => e.actif);
+  $("#side-foot").innerHTML = `${actifs.length} salarié${actifs.length > 1 ? "s" : ""} actif${actifs.length > 1 ? "s" : ""}<br>Poste : ${esc(POSTE)}<br>Mise à jour auto toutes les 30 s`;
+  if (vue === "dash") renderDash(actifs);
+  else if (vue === "equipe") renderEquipe();
+  else renderExport();
+}
+
+function renderDash(actifs) {
+  const rows = actifs.map((e) => ({ e, c: calc(e, D.pointages, jour) }));
+  const presents = rows.filter((r) => r.c.statut === "present").length;
+  const retards = rows.filter((r) => r.c.enRetard).length;
+  const sortis = rows.filter((r) => r.c.statut === "sorti").length;
+  const absents = rows.filter((r) => r.c.statut === "absent").length;
+  // tendance 7 jours
+  const days = []; for (let i = 6; i >= 0; i--) { const d = new Date(jour + "T12:00:00"); d.setDate(d.getDate() - i); const k = `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`; const n = new Set(D.pointages.filter((p) => p.action === "Entrée" && parisParts(p.ts).date === k).map((p) => p.emp_id)).size; days.push({ k, lbl: JOURS[d.getDay()], n }); }
+  const maxN = Math.max(1, ...days.map((d) => d.n));
+  const det = selEmp ? rows.find((r) => r.e.id === selEmp) : null;
+
+  $("#main").innerHTML = `
+    <div class="topbar"><div><h2>Tableau de bord</h2><p>${fmtDateLong(jour)}</p></div>
+      <label class="datepick"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#94a3b8" stroke-width="2"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg><input type="date" id="jour" value="${jour}" max="${todayParis()}"></label></div>
+    <div class="kpis">
+      <div class="kpi"><div class="ic g"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="9" cy="8" r="4"/><path d="M2 21c0-4 3-7 7-7s7 3 7 7"/><circle cx="17" cy="9" r="3"/><path d="M22 20c0-3-2-5-5-5"/></svg></div><b>${presents}</b><span>Présents</span><small>sur ${actifs.length} salariés</small></div>
+      <div class="kpi"><div class="ic a"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></div><b>${retards}</b><span>Retards du jour</span><small>tolérance ${D.config.tolerance} min</small></div>
+      <div class="kpi"><div class="ic b">${ICON.out.replace(/#fff/g, "currentColor")}</div><b>${sortis}</b><span>Sorties enregistrées</span><small>journée terminée</small></div>
+      <div class="kpi"><div class="ic s"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M8 12h8"/></svg></div><b>${absents}</b><span>Sans pointage</span><small>ce jour</small></div>
+    </div>
+    <div class="layout">
+      <div class="panel"><div class="ph"><h3>Pointage en temps réel</h3><button class="btn ghost" id="refresh">Actualiser</button></div>
+        <table><thead><tr><th>Salarié</th><th class="hm">Poste</th><th>Arrivée</th><th>Sortie</th><th class="hm">Heures</th><th>Statut</th></tr></thead><tbody>
+        ${rows.map(({ e, c }) => `<tr class="row ${selEmp === e.id ? "sel" : ""}" data-id="${esc(e.id)}">
+          <td><div class="who-cell">${av(e.nom)}<div><b>${esc(e.nom)}</b><small>${esc(e.id)}</small></div></div></td>
+          <td class="hm">${esc(e.poste)}</td>
+          <td class="tabular ${c.enRetard ? "late" : ""}">${c.arrivee}</td>
+          <td class="tabular">${c.sortie}</td>
+          <td class="hm tabular">${fmtDur(c.heures)}</td>
+          <td>${badge(c)}</td></tr>`).join("") || '<tr><td colspan="6" class="empty">Aucun salarié actif.</td></tr>'}
+        </tbody></table></div>
+      <div style="display:grid;gap:20px">
+        <div class="panel">${det ? detailHTML(det) : '<div class="detail" style="color:var(--ink2);font-size:14px"><b style="display:block;margin-bottom:6px;color:var(--ink)">Détail salarié</b>Touche une ligne du tableau pour voir le détail et l\'historique du jour.</div>'}</div>
+        <div class="panel"><div class="ph"><h3>Présents sur 7 jours</h3></div><div style="padding:16px 20px 18px"><div class="chart">${days.map((d) => `<div class="bar ${d.k === jour ? "today" : ""}"><b>${d.n || ""}</b><i style="height:${(d.n / maxN) * 80}%"></i><span>${d.lbl}</span></div>`).join("")}</div></div></div>
+      </div>
+    </div>`;
+  $("#jour").onchange = (e) => { jour = e.target.value; selEmp = null; reload(); };
+  $("#refresh").onclick = () => reload();
+  $("#main").querySelectorAll("tr.row").forEach((tr) => (tr.onclick = () => { selEmp = selEmp === tr.dataset.id ? null : tr.dataset.id; render(); }));
+  $("#main").querySelectorAll("[data-delp]").forEach((b) => (b.onclick = async (ev) => { ev.stopPropagation(); if (confirm("Supprimer ce pointage ?")) { if (await call("admin_pointage_delete", { p_id: +b.dataset.delp })) reload(); } }));
+}
+function badge(c) {
+  if (c.statut === "present" && c.enRetard) return `<span class="badge retard"><i></i>En retard +${c.retard} min</span>`;
+  if (c.statut === "present") return `<span class="badge present"><i></i>Présent</span>`;
+  if (c.statut === "sorti") return `<span class="badge sorti"><i></i>Sorti${c.enRetard ? ` · retard +${c.retard}` : ""}</span>`;
+  return `<span class="badge absent"><i></i>Absent</span>`;
+}
+function detailHTML({ e, c }) {
+  return `<div class="detail">
+    <div class="dh">${av(e.nom, true)}<div><b>${esc(e.nom)}</b><small>${esc(e.id)} · ${esc(e.poste)}</small></div></div>
+    <div class="minis">
+      <div class="mini"><small>Heure prévue</small><b>${esc(c.prevue)}</b></div>
+      <div class="mini"><small>Retard</small><b class="${c.enRetard ? "warn" : ""}">${c.enRetard ? `+${c.retard} min` : c.arrivee !== "—" ? "À l'heure" : "—"}</b></div>
+      <div class="mini"><small>Arrivée</small><b class="tabular">${c.arrivee}</b></div>
+      <div class="mini"><small>Sortie</small><b class="tabular">${c.sortie}</b></div>
+      <div class="mini"><small>Heures</small><b>${fmtDur(c.heures)}</b></div>
+      <div class="mini"><small>Statut</small><b>${{ present: "Présent", sorti: "Sorti", absent: "Absent" }[c.statut]}</b></div>
+    </div>
+    <div style="font-size:12px;color:var(--ink2);margin-bottom:6px;font-weight:600">Historique du jour</div>
+    <div class="hist">${c.list.length ? c.list.map((p) => `<div><i class="${p.action === "Entrée" ? "in" : "out"}"></i><span class="tabular">${parisParts(p.ts).hm}</span>${p.action}${p.poste ? ` <small style="color:var(--ink3)">· ${esc(p.poste)}</small>` : ""}<button data-delp="${p.id}" title="Supprimer">✕</button></div>`).join("") : '<div style="color:var(--ink3)">Aucun pointage ce jour.</div>'}</div>
+  </div>`;
+}
+
+/* ---- ÉQUIPE & RÉGLAGES ---- */
+function renderEquipe() {
+  const c = D.config;
+  $("#main").innerHTML = `
+    <div class="topbar"><div><h2>Équipe & réglages</h2><p style="text-transform:none">${D.employes.length} salarié${D.employes.length > 1 ? "s" : ""} enregistré${D.employes.length > 1 ? "s" : ""}</p></div></div>
+    <div class="stack">
+      <div class="panel"><div class="ph"><h3>Règles de pointage</h3></div><div style="padding:16px 20px">
+        <div class="form-row">
+          <div class="field"><label>Heure d'arrivée générale</label><input type="time" id="c-heure" value="${esc(c.heure_arrivee)}"></div>
+          <div class="field"><label>Tolérance de retard (min)</label><input type="number" min="0" id="c-tol" value="${c.tolerance}"></div>
+          <div class="field"><label>Code administrateur</label><input inputmode="numeric" id="c-admin" value="${esc(c.admin_pin)}">${c.admin_pin === "1234" ? '<span class="hint">⚠ Change le 1234 par défaut avant la mise en service.</span>' : ""}</div>
+          <button class="btn" id="c-save">Enregistrer</button>
+        </div></div>
+        <p class="note">Un salarié qui pointe plus de ${c.tolerance} min après son heure prévue est marqué « En retard ». L'heure générale s'applique à ceux qui n'ont pas d'heure individuelle.</p></div>
+
+      <div class="panel"><div class="ph"><h3>Ajouter un salarié</h3></div><div style="padding:16px 20px">
+        <div class="form-row">
+          <div class="field"><label>Prénom / Nom</label><input id="n-nom" placeholder="Prénom"></div>
+          <div class="field" style="max-width:150px"><label>Code personnel</label><input id="n-pin" inputmode="numeric" placeholder="4 à 8 chiffres"></div>
+          <div class="field" style="max-width:160px"><label>Poste</label><input id="n-poste" value="Réception"></div>
+          <div class="field" style="max-width:150px"><label>Heure prévue (option)</label><input type="time" id="n-heure"></div>
+          <button class="btn" id="n-add">+ Ajouter</button>
+        </div></div></div>
+
+      <div class="panel"><div class="ph"><h3>Équipe</h3></div>
+        <div style="overflow:auto"><table><thead><tr><th>Salarié</th><th class="hm">ID</th><th>Code</th><th class="hm">Poste</th><th>Heure prévue</th><th>Statut</th><th></th></tr></thead><tbody>
+        ${D.employes.map((e) => `<tr data-id="${esc(e.id)}">
+          <td><div class="who-cell">${av(e.nom)}<input class="cell-input" data-f="nom" value="${esc(e.nom)}" style="font-weight:600"></div></td>
+          <td class="hm" style="color:var(--ink3);font-size:12px">${esc(e.id)}</td>
+          <td><input class="cell-input pin" data-f="pin" inputmode="numeric" value="${esc(e.pin)}"></td>
+          <td class="hm"><input class="cell-input" data-f="poste" value="${esc(e.poste)}"></td>
+          <td><input type="time" class="cell-input" data-f="heure_arrivee" value="${esc(e.heure_arrivee || "")}" style="width:110px;border-color:var(--line)">${e.heure_arrivee ? "" : `<small style="color:var(--ink3);font-size:11px"> = ${esc(c.heure_arrivee)}</small>`}</td>
+          <td><button class="tog ${e.actif ? "on" : "off"}" data-tog>${e.actif ? "Actif" : "Inactif"}</button></td>
+          <td><button class="icon-btn" data-del title="Supprimer">✕</button></td></tr>`).join("")}
+        </tbody></table></div>
+        <p class="note">Modifie directement dans les cases ; l'enregistrement se fait quand tu quittes la case. Un salarié inactif n'apparaît plus sur la borne mais son historique est conservé.</p></div>
+
+      <div class="panel"><div class="ph"><h3>Zone sensible</h3><button class="btn danger" id="reset">Effacer tous les pointages</button></div><p class="note" style="padding-top:12px">Efface l'historique complet des pointages. L'équipe et les réglages sont conservés. Irréversible.</p></div>
+    </div>`;
+
+  $("#c-save").onclick = async () => { if (await call("admin_config_update", { p_heure_arrivee: $("#c-heure").value, p_tolerance: +$("#c-tol").value, p_nouveau_admin_pin: $("#c-admin").value })) { if ($("#c-admin").value) { ADMIN_PIN = $("#c-admin").value; sessionStorage.setItem("adminPin", ADMIN_PIN); } reload(); } };
+  $("#n-add").onclick = async () => {
+    const nom = $("#n-nom").value.trim(), pin = $("#n-pin").value.replace(/\D/g, "");
+    if (!nom || pin.length < 4) return flash("Nom + code (4 chiffres min) requis");
+    const base = nom.normalize("NFD").replace(/[^a-zA-Z]/g, "").toUpperCase().slice(0, 4) || "EMP";
+    let id; do { id = base + Math.floor(1000 + Math.random() * 9000); } while (D.employes.some((e) => e.id === id));
+    if (await call("admin_employe_upsert", { p_id: id, p_nom: nom, p_pin: pin, p_poste: $("#n-poste").value.trim() || "Réception", p_actif: true, p_heure_arrivee: $("#n-heure").value || null })) reload();
+  };
+  $("#main").querySelectorAll("tbody tr").forEach((tr) => {
+    const emp = D.employes.find((e) => e.id === tr.dataset.id);
+    const save = async (patch) => { const n = { ...emp, ...patch }; if (n.pin.length < 4) return flash("Code : 4 chiffres minimum"); if (await call("admin_employe_upsert", { p_id: n.id, p_nom: n.nom, p_pin: n.pin, p_poste: n.poste, p_actif: n.actif, p_heure_arrivee: n.heure_arrivee || null })) reload(true); };
+    tr.querySelectorAll("[data-f]").forEach((inp) => { inp.onchange = () => { let v = inp.value; if (inp.dataset.f === "pin") v = v.replace(/\D/g, ""); save({ [inp.dataset.f]: v }); }; });
+    tr.querySelector("[data-tog]").onclick = () => save({ actif: !emp.actif });
+    tr.querySelector("[data-del]").onclick = async () => { if (confirm(`Supprimer ${emp.nom} ?\n(S'il a déjà des pointages, il sera désactivé pour garder l'historique.)`)) { if (await call("admin_employe_delete", { p_id: emp.id })) reload(); } };
+  });
+  $("#reset").onclick = async () => { if (confirm("Effacer TOUS les pointages ? Irréversible.") && confirm("Vraiment sûr ?")) { if (await call("admin_pointages_reset", {})) reload(); } };
+}
+
+/* ---- EXPORT ---- */
+function renderExport() {
+  const t = todayParis(); const d = new Date(t + "T12:00:00"); d.setDate(1); const debut = `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-01`;
+  $("#main").innerHTML = `
+    <div class="topbar"><div><h2>Export</h2><p style="text-transform:none">Télécharge les pointages d'une période (fichier CSV, lisible dans Excel / Numbers / Google Sheets)</p></div></div>
+    <div class="panel" style="max-width:720px"><div style="padding:20px"><div class="form-row">
+      <div class="field" style="max-width:180px"><label>Du</label><input type="date" id="x-du" value="${debut}"></div>
+      <div class="field" style="max-width:180px"><label>Au</label><input type="date" id="x-au" value="${t}"></div>
+      <button class="btn" id="x-go">Télécharger le CSV</button></div>
+      <p style="font-size:13px;color:var(--ink2);margin-top:14px">Le fichier contient une ligne par jour et par salarié : arrivée, sortie, heures, retard.</p></div></div>`;
+  $("#x-go").onclick = async () => {
+    const r = await rpc("admin_pointages_periode", { p_admin_pin: ADMIN_PIN, p_du: $("#x-du").value, p_au: $("#x-au").value });
+    if (!r.ok) return flash("Refusé");
+    const map = {};
+    r.pointages.forEach((p) => { const k = parisParts(p.ts).date + "|" + p.emp_id; (map[k] = map[k] || { date: parisParts(p.ts).date, id: p.emp_id, nom: p.nom, list: [] }).list.push(p); });
+    const lignes = [["Date", "Salarié", "ID", "Arrivée", "Sortie", "Heures", "Heure prévue", "Retard (min)", "Nb pointages"]];
+    Object.values(map).sort((a, b) => a.date.localeCompare(b.date) || a.nom.localeCompare(b.nom)).forEach((j) => {
+      const emp = D.employes.find((e) => e.id === j.id) || {}; const fake = { ...emp, id: j.id };
+      const c = calc(fake, j.list, j.date);
+      lignes.push([j.date.split("-").reverse().join("/"), j.nom, j.id, c.arrivee, c.sortie, c.heures == null ? "" : (c.heures / 60).toFixed(2).replace(".", ","), c.prevue, c.retard == null ? "" : c.retard, j.list.length]);
+    });
+    const csv = "﻿" + lignes.map((l) => l.map((v) => `"${String(v).replace(/"/g, '""')}"`).join(";")).join("\r\n");
+    const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" })); a.download = `pointages_${$("#x-du").value}_${$("#x-au").value}.csv`; a.click();
+    flash("CSV téléchargé ✓");
+  };
+}
+
+/* ================================================================
+   DÉMARRAGE
+   ================================================================ */
+(async () => {
+  if (ADMIN_PIN) { try { const r = await rpc("admin_data", { p_admin_pin: ADMIN_PIN }); if (r.ok) return enterAdmin(r); } catch {} ADMIN_PIN = null; sessionStorage.removeItem("adminPin"); }
+  chargerNoms();
+})();
+</script>
+</body>
+</html>
