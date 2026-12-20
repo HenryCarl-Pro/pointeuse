@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+  <html lang="fr">
+  <head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Suivi des tournées — Elog</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<style>
+:root{--bg:#f1f5f9;--card:#fff;--ink:#0f172a;--ink2:#475569;--ink3:#94a3b8;--line:#e2e8f0;--blue:#2563eb;--green:#059669;--green-bg:#ecfdf5;--amber:#d97706;--amber-bg:#fffbeb;--red:#dc2626;--navy:#0f172a}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+  body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Inter,sans-serif;background:var(--bg);color:var(--ink);-webkit-font-smoothing:antialiased}
+#gate{position:fixed;inset:0;display:grid;place-items:center;background:var(--navy);z-index:2000;padding:16px}
+  .gcard{background:#fff;border-radius:18px;padding:26px 22px;width:100%;max-width:340px;box-shadow:0 20px 60px rgba(0,0,0,.35);text-align:center}
+.gcard .logo{width:48px;height:48px;border-radius:13px;background:var(--blue);display:grid;place-items:center;margin:0 auto 14px}
+         .gcard h1{font-size:18px;font-weight:700}
+.gcard p{font-size:13px;color:var(--ink2);margin:4px 0 18px}
+.gcard input{width:100%;border:1.5px solid var(--line);border-radius:11px;padding:13px;font-size:17px;text-align:center;letter-spacing:.1em;outline:none}
+.gcard input:focus{border-color:var(--blue)}
+  .gcard button{width:100%;margin-top:12px;background:var(--blue);color:#fff;font-weight:700;font-size:15px;border:0;border-radius:11px;padding:13px;cursor:pointer}
+.gerr{color:var(--red);font-size:13px;margin-top:10px;min-height:16px}
+                #app{display:none;flex-direction:column;height:100vh}
+                .top{background:var(--navy);color:#fff;padding:12px 16px;display:flex;align-items:center;gap:12px;flex-shrink:0}
+                .top .logo{width:36px;height:36px;border-radius:10px;background:var(--blue);display:grid;place-items:center;flex-shrink:0}
+                .top h1{font-size:16px;font-weight:700;line-height:1.1}
+                .top p{font-size:11px;color:#94a3b8;margin-top:2px}
+                .top .right{margin-left:auto;text-align:right;font-size:11px;color:#94a3b8}
+                .stats{display:flex;gap:10px;padding:10px 16px;background:#fff;border-bottom:1px solid var(--line);flex-shrink:0;overflow:auto}
+                .stat{display:flex;align-items:center;gap:7px;font-size:13px;color:var(--ink2);white-space:nowrap}
+                .stat b{color:var(--ink);font-size:15px}
+                      .dot{width:9px;height:9px;border-radius:50%}
+                .dot.g{background:var(--green)}.dot.a{background:var(--amber)}
+                       .wrap{flex:1;display:flex;min-height:0}
+                      #map{flex:2;min-width:0;background:#e9eef3}
+                      .panel{flex:1;min-width:250px;max-width:340px;background:#fff;border-left:1px solid var(--line);overflow:auto;padding:14px}
+                       .panel h2{font-size:12px;text-transform:uppercase;letter-spacing:.05em;color:var(--ink3);margin-bottom:10px}
+                       .trip{display:flex;align-items:center;gap:11px;padding:11px;border:1.5px solid var(--line);border-radius:12px;margin-bottom:9px}
+                      .av{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;color:#fff;font-weight:700;font-size:15px;flex-shrink:0}
+                      .trip .nom{font-weight:600;font-size:14px}
+                      .trip .veh{font-size:12px;color:var(--ink2);margin-top:1px}
+                      .badge{display:inline-flex;align-items:center;gap:5px;font-size:11px;font-weight:600;padding:3px 8px;border-radius:999px;margin-top:5px}
+                .badge.live{background:var(--green-bg);color:var(--green)}
+                .badge.old{background:var(--amber-bg);color:var(--amber)}
+                            .badge .bd{width:7px;height:7px;border-radius:50%;background:currentColor}
+                           .empty{color:var(--ink3);font-size:13px;text-align:center;padding:20px 0}
+                            .pin{border:2.5px solid #fff;border-radius:50%;box-shadow:0 2px 6px rgba(0,0,0,.4);display:grid;place-items:center;color:#fff;font-weight:700;font-size:13px}
+@media(max-width:680px){.wrap{flex-direction:column}.panel{max-width:none;border-left:0;border-top:1px solid var(--line);flex:none;max-height:40vh}#map{flex:none;height:50vh}}
+                        </style>
+                          </head>
+                          <body>
+                          <div id="gate">
+                            <div class="gcard">
+                              <div class="logo"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-7-5.5-7-11a7 7 0 0114 0c0 5.5-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/></svg></div>
+                              <h1>Suivi des tournées</h1>
+                            <p>Espace gestionnaire — saisis ton code</p>
+    <input id="pin" type="password" inputmode="numeric" placeholder="Code patron" autocomplete="off">
+                              <button id="go">Voir la carte</button>
+                            <div class="gerr" id="gerr"></div>
+                          </div>
+                        </div>
+                        <div id="app">
+                            <div class="top">
+                              <div class="logo"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-7-5.5-7-11a7 7 0 0114 0c0 5.5-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/></svg></div>
+                              <div><h1>Suivi des tournées</h1><p>Back-office · Dépôt Elog</p></div>
+                            <div class="right"><span id="upd">—</span></div>
+                          </div>
+                          <div class="stats">
+                            <div class="stat"><span class="dot g"></span><b id="s-act">0</b>&nbsp;tournées actives</div>
+                                <div class="stat"><span class="dot g"></span><b id="s-live">0</b>&nbsp;en direct</div>
+                            <div class="stat"><span class="dot a"></span><b id="s-old">0</b>&nbsp;position perdue</div>
+                          </div>
+                          <div class="wrap">
+                            <div id="map"></div>
+                            <div class="panel"><h2>Tournées en cours</h2><div id="list"><div class="empty">Chargement…</div></div></div>
+                            </div>
+                          </div>
+                          <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+                          <script>
+                          const SUPABASE_URL = "https://lzzpwktuxlojttmllhpy.supabase.co";
+                        const SUPABASE_KEY = "sb_publishable_ZqFwP5Bo5AKPJ0LlCsC_eg_6klZcYoz";
+                        const CENTER = [48.880, 2.335];
+                        const FRESH_MS = 60000;
+let adminPin = null, map = null, markers = {}, timer = null;
+                        const $ = (s) => document.querySelector(s);
+const COLORS = ["#2563eb","#059669","#8b5cf6","#d97706","#06b6d4","#f43f5e","#6366f1","#84cc16"];
+const col = (s) => COLORS[((s||"?").charCodeAt(0) + ((s||"?").charCodeAt(1)||0)) % COLORS.length];
+async function callLive() {
+  const r = await fetch(SUPABASE_URL + "/rest/v1/rpc/gps_live", {
+    method: "POST",
+    headers: { apikey: SUPABASE_KEY, Authorization: "Bearer " + SUPABASE_KEY, "Content-Type": "application/json" },
+    body: JSON.stringify({ p_admin_pin: adminPin }),
+});
+  if (!r.ok) throw new Error("HTTP " + r.status);
+  return r.json();
+}
+$("#go").onclick = submit;
+$("#pin").onkeydown = (e) => { if (e.key === "Enter") submit(); };
+async function submit() {
+  const v = $("#pin").value.trim();
+  if (!v) return;
+  adminPin = v;
+  $("#gerr").textContent = "Vérification…";
+  try {
+    const rows = await callLive();
+    $("#gate").style.display = "none";
+    $("#app").style.display = "flex";
+    initMap();
+    render(rows);
+    timer = setInterval(refresh, 10000);
+} catch (e) {
+    adminPin = null;
+    $("#gerr").textContent = "Code incorrect ou serveur injoignable.";
+}
+}
+function initMap() {
+  map = L.map("map").setView(CENTER, 13);
+  L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 19, attribution: "© OpenStreetMap" }).addTo(map);
+}
+async function refresh() {
+  try { render(await callLive()); } catch (e) {}
+}
+function ageTxt(ms){ const s=Math.round(ms/1000); if(s<60) return "il y a "+s+" s"; const m=Math.floor(s/60); return "il y a "+m+" min"; }
+function render(rows) {
+  if (!Array.isArray(rows)) rows = [];
+  const now = Date.now();
+  let act=0, live=0, old=0;
+  const seen = {};
+  const html = rows.map((x) => {
+    act++;
+    const fresh = x.received_at && (now - new Date(x.received_at).getTime()) < FRESH_MS;
+    fresh ? live++ : old++;
+    const age = x.received_at ? ageTxt(now - new Date(x.received_at).getTime()) : "—";
+    const c = col(x.livreur);
+    if (x.lat != null && x.lon != null) {
+      seen[x.trip_id] = 1;
+      if (markers[x.trip_id]) markers[x.trip_id].setLatLng([x.lat, x.lon]);
+      else markers[x.trip_id] = L.marker([x.lat, x.lon], { icon: L.divIcon({ className:"", html:'<div class="pin" style="width:30px;height:30px;background:'+c+'">'+((x.livreur||"?")[0])+'</div>', iconSize:[30,30], iconAnchor:[15,15] }) }).addTo(map).bindPopup((x.livreur||"?")+" — "+(x.vehicule||""));
+        }
+    const badge = fresh
+      ? '<span class="badge live"><span class="bd"></span>En direct</span>'
+      : '<span class="badge old"><span class="bd"></span>Dernière position connue · '+age+'</span>';
+    return '<div class="trip"><div class="av" style="background:'+c+'">'+((x.livreur||"?")[0])+'</div><div style="flex:1;min-width:0"><div class="nom">'+(x.livreur||x.emp_id||"?")+'</div><div class="veh">'+(x.vehicule||"")+'</div>'+badge+'</div></div>';
+}).join("");
+  Object.keys(markers).forEach((id) => { if (!seen[id]) { map.removeLayer(markers[id]); delete markers[id]; } });
+  $("#list").innerHTML = html || '<div class="empty">Aucune tournée active pour le moment.</div>';
+  $("#s-act").textContent = act; $("#s-live").textContent = live; $("#s-old").textContent = old;
+  $("#upd").textContent = "maj " + new Date().toLocaleTimeString("fr-FR", { hour:"2-digit", minute:"2-digit", second:"2-digit" });
+}
+</script>
+</body>
+</html>
