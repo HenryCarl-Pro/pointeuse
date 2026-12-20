@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+  <html lang="fr">
+  <head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+  <title>Ma tournée — Elog</title>
+<style>
+:root{--bg:#0f172a;--card:#fff;--ink:#0f172a;--ink2:#475569;--ink3:#94a3b8;--line:#e2e8f0;--blue:#2563eb;--green:#059669;--green-bg:#ecfdf5;--red:#dc2626;--red-bg:#fef2f2;--amber:#d97706}
+  *{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+  body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Inter,sans-serif;background:var(--bg);color:var(--ink);-webkit-font-smoothing:antialiased;-webkit-tap-highlight-color:transparent;min-height:100%;display:flex;flex-direction:column;align-items:center;padding:18px}
+.card{background:#fff;border-radius:22px;width:100%;max-width:420px;margin-top:14px;box-shadow:0 20px 60px rgba(0,0,0,.35);overflow:hidden}
+.head{background:var(--blue);color:#fff;padding:22px 22px 18px;text-align:center}
+.head .logo{width:50px;height:50px;border-radius:14px;background:rgba(255,255,255,.18);display:grid;place-items:center;margin:0 auto 10px}
+      .head h1{font-size:19px;font-weight:700}
+      .head p{font-size:13px;color:#dbeafe;margin-top:3px}
+      .body{padding:22px}
+      label{display:block;font-size:13px;font-weight:600;color:var(--ink2);margin:0 0 6px}
+      input{width:100%;border:1.5px solid var(--line);border-radius:12px;padding:14px;font-size:17px;outline:none;margin-bottom:16px}
+input:focus{border-color:var(--blue)}
+  .veh{display:flex;align-items:center;gap:10px;background:#f1f5f9;border-radius:12px;padding:12px 14px;margin-bottom:18px;font-weight:600}
+.veh small{display:block;font-weight:500;color:var(--ink3);font-size:11px}
+button{width:100%;border:0;border-radius:13px;padding:16px;font-size:16px;font-weight:700;cursor:pointer}
+  .start{background:var(--green);color:#fff}
+.stop{background:var(--red);color:#fff}
+.note{font-size:12px;color:var(--ink3);text-align:center;margin-top:14px;line-height:1.5}
+         .msg{font-size:13px;border-radius:10px;padding:10px 12px;margin-bottom:14px;display:none}
+      .msg.err{background:var(--red-bg);color:var(--red);display:block}
+              #track{display:none;text-align:center;padding:26px 22px}
+              .pulse{width:92px;height:92px;border-radius:50%;background:var(--green-bg);display:grid;place-items:center;margin:4px auto 16px;position:relative}
+      .pulse::before{content:"";position:absolute;inset:0;border-radius:50%;background:var(--green);opacity:.25;animation:ring 1.8s ease-out infinite}
+              @keyframes ring{0%{transform:scale(.7);opacity:.5}100%{transform:scale(1.5);opacity:0}}
+         .pulse .core{width:46px;height:46px;border-radius:50%;background:var(--green);display:grid;place-items:center;color:#fff;z-index:1}
+         #track h2{font-size:20px;font-weight:700;color:var(--green)}
+         #track .who{color:var(--ink2);font-size:14px;margin-top:4px}
+         .live-info{background:#f1f5f9;border-radius:12px;padding:14px;margin:18px 0;font-size:13px;color:var(--ink2)}
+           .live-info b{color:var(--ink);font-size:15px}
+         .warn{background:#fffbeb;color:var(--amber);font-size:12px;border-radius:10px;padding:10px 12px;margin-bottom:16px;line-height:1.5}
+         </style>
+           </head>
+           <body>
+           <div class="card">
+             <div class="head">
+               <div class="logo"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-7-5.5-7-11a7 7 0 0114 0c0 5.5-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/></svg></div>
+               <h1>Ma tournée</h1>
+                   <p>Livraison Elog</p>
+                 </div>
+                 <div class="body" id="start">
+                   <div class="msg" id="msg"></div>
+               <div class="veh"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#2563eb" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="5.5" cy="17.5" r="3.5"/><circle cx="18.5" cy="17.5" r="3.5"/><path d="M15 17.5h-6l-2-9h-3"/><path d="M9 8.5l1.5 5"/><path d="M14 6l2 2.5h-6"/></svg><div><span id="vehlabel">Vélo</span><small>véhicule</small></div></div>
+               <label>Ton identifiant</label>
+               <input id="emp" placeholder="Ex. CHENR0317" autocomplete="off" autocapitalize="characters">
+               <label>Ton code</label>
+    <input id="pin" type="password" inputmode="numeric" placeholder="Code personnel" autocomplete="off">
+               <button class="start" id="go">Démarrer la tournée</button>
+                   <p class="note">Garde cette page <b>ouverte et l'écran allumé</b> pendant ta tournée : c'est ce qui envoie ta position.</p>
+             </div>
+             <div id="track">
+               <div class="pulse"><div class="core"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-7-5.5-7-11a7 7 0 0114 0c0 5.5-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/></svg></div></div>
+               <h2>Suivi actif</h2>
+               <div class="who" id="who"></div>
+               <div class="live-info">Dernière position envoyée<br><b id="last">—</b></div>
+                   <div class="warn">Ne verrouille pas le téléphone et ne quitte pas cette page, sinon le suivi s'arrête.</div>
+               <button class="stop" id="end">Terminer la tournée</button>
+                 </div>
+               </div>
+               <script>
+               const SUPABASE_URL = "https://lzzpwktuxlojttmllhpy.supabase.co";
+               const SUPABASE_KEY = "sb_publishable_ZqFwP5Bo5AKPJ0LlCsC_eg_6klZcYoz";
+               const params = new URLSearchParams(location.search);
+               const VEHICLE = params.get("v") || "00000000-0000-4000-8000-0000000000aa";
+               const VEHICLE_LABEL = params.get("label") || "Vélo test";
+               document.getElementById("vehlabel").textContent = VEHICLE_LABEL;
+               const $ = (s) => document.querySelector(s);
+let trip = null, token = null, watchId = null, wakeLock = null, lastSent = 0;
+async function rpc(fn, args) {
+  const r = await fetch(SUPABASE_URL + "/rest/v1/rpc/" + fn, {
+    method: "POST",
+    headers: { apikey: SUPABASE_KEY, Authorization: "Bearer " + SUPABASE_KEY, "Content-Type": "application/json" },
+    body: JSON.stringify(args),
+});
+  if (!r.ok) { let e = "HTTP " + r.status; try { const j = await r.json(); if (j.message) e = j.message; } catch (_) {} throw new Error(e); }
+  return r.json();
+}
+function showErr(m){ const el=$("#msg"); el.textContent=m; el.className="msg err"; }
+$("#go").onclick = start;
+async function start() {
+  const emp = $("#emp").value.trim(), pin = $("#pin").value.trim();
+  if (!emp || !pin) { showErr("Entre ton identifiant et ton code."); return; }
+  $("#go").textContent = "Démarrage…"; $("#go").disabled = true;
+  try {
+    const res = await rpc("gps_begin", { p_emp: emp, p_pin: pin, p_vehicle: VEHICLE });
+    const row = Array.isArray(res) ? res[0] : res;
+    if (!row || !row.trip_id) throw new Error("Impossible de démarrer la tournée.");
+    trip = row.trip_id; token = row.token;
+    $("#start").style.display = "none"; $("#track").style.display = "block";
+    $("#who").textContent = emp + " · " + VEHICLE_LABEL;
+    await keepAwake();
+    startWatch();
+} catch (e) {
+    $("#go").textContent = "Démarrer la tournée"; $("#go").disabled = false;
+    showErr(e.message.includes("code") || e.message.includes("incorrect") ? "Identifiant ou code incorrect." :
+            e.message.includes("ervice") ? "Tu dois d'abord pointer ton arrivée (service ouvert requis)." : e.message);
+}
+}
+function startWatch() {
+  if (!navigator.geolocation) { $("#last").textContent = "GPS non disponible sur cet appareil"; return; }
+  watchId = navigator.geolocation.watchPosition(onPos, onGeoErr, { enableHighAccuracy: true, maximumAge: 4000, timeout: 20000 });
+}
+async function onPos(p) {
+  const now = Date.now();
+  if (now - lastSent < 5000) return;
+  lastSent = now;
+  const acc = Math.min(Math.max(p.coords.accuracy || 50, 1), 500);
+  try {
+    await rpc("gps_position", { p_trip: trip, p_token: token, latitude: p.coords.latitude, longitude: p.coords.longitude, precision_m: acc, sampled_at: new Date().toISOString() });
+    $("#last").textContent = new Date().toLocaleTimeString("fr-FR");
+} catch (e) {}
+}
+function onGeoErr(e) {
+  $("#last").textContent = e.code === 1 ? "Autorisation GPS refusée" : "Signal GPS indisponible";
+}
+async function keepAwake() {
+  try { if ("wakeLock" in navigator) { wakeLock = await navigator.wakeLock.request("screen");
+    document.addEventListener("visibilitychange", async () => { if (wakeLock !== null && document.visibilityState === "visible") { try { wakeLock = await navigator.wakeLock.request("screen"); } catch(_){} } });
+} } catch (_) {}
+}
+$("#end").onclick = async () => {
+  $("#end").textContent = "Fin…"; $("#end").disabled = true;
+  if (watchId !== null) navigator.geolocation.clearWatch(watchId);
+  try { if (wakeLock) { await wakeLock.release(); wakeLock = null; } } catch(_){}
+  try { await rpc("gps_end", { p_trip: trip, p_token: token }); } catch(_){}
+  location.reload();
+};
+</script>
+</body>
+</html>
